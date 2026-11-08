@@ -1,7 +1,9 @@
 # DEVCLOCK: Developmental & Cross-Platform Epigenetic Clock Calibration Framework
 
-**Version:** 2.0.1  
-**Author:** Huichuan Yu (`yuhch5@mail.sysu.edu.cn`), The Sixth Affiliated Hospital, Sun Yat-sen University  
+**Version:** 2.0.2
+
+**Author:** Huichuan Yu (`yuhch5@mail.sysu.edu.cn`), The Sixth Affiliated Hospital, Sun Yat-sen University
+
 **License:** MIT
 
 ## Overview
@@ -11,10 +13,10 @@
 When DNA methylation clocks are applied across microarray platforms (such as Illumina HM27, HM450, EPIC v1, EPIC v2, and MSA) or across developmental stages (placenta, neonatal cord blood, and pediatric blood/saliva), standard scoring workflows encounter three structural distortions:
 
 1. **Missing-probe mean-shift instability in Direct Weight Rescaling (DWR):** Rescaling observed weights without centering on reference probe expectations injects sample-specific offsets proportional to $\sum_{j \in M_i} w_j^2 \mu_j^2$, inflating score RMSE and distorting downstream exposure slopes.
-2. **Proportional domain-shift and non-linear link compression:** Subtracting chronological or gestational age ($C_i - G_i$) when the calibration slope $\alpha_1 \neq 1$ leaks exposure–age collinearity $(\alpha_1 - 1)\gamma$ into naive age-acceleration regressions.
+2. **Proportional domain-shift and non-linear link compression:** Subtracting chronological or gestational age ($C_i - G_i$) when the calibration slope $\alpha_1 \neq 1$ leaks exposure鈥揳ge collinearity $(\alpha_1 - 1)\gamma$ into naive age-acceleration regressions.
 3. **Uncalibrated single-sample imputation uncertainty:** Conditional Gaussian variances $w_M^\top \Sigma_{M|O} w_M$ ignore finite-reference estimation noise and sample-specific cross-cohort shift.
 
-`DEVCLOCK` resolves these limitations through four integrated modules:
+`DEVCLOCK` provides four modules for these analyses:
 
 * **Covariance-Anchored Bayesian Ridge Projection (`cabrp_score`, `low_rank_reference`, `score_lowrank`):** Separates reference probe expectations $\mu_{\text{ref}}$ from biological deviations, projects missing probe deviations from observed probes via shrinkage covariance $\Sigma_{\text{ref}}$, and outputs sample-specific conditional variances $s_i^2$.
 * **Mahalanobis & Split-Conformal Interval Calibration (`calibrate_cabrp_prediction_intervals`, `exposure_slope_identity`, `decompose_probe_loss_slope`):** Scales conditional variances by observed-probe Mahalanobis energy and finite-reference factors, and decomposes probe-loss slope shifts into mean-shift, covariance projection, and sample-exclusion components.
@@ -53,8 +55,8 @@ conda activate devclock-env
 ### Docker Container
 
 ```bash
-docker build -t devclock:2.0.1 .
-docker run --rm devclock:2.0.1
+docker build -t devclock:2.0.2 .
+docker run --rm devclock:2.0.2
 ```
 
 ### R Module Usage
@@ -111,9 +113,9 @@ pi = calibrate_cabrp_prediction_intervals(
 
 ## Documentation & Tutorials
 
-* **Bioconductor-Style Vignette (R Markdown):** [`vignettes/DEVCLOCK.Rmd`](vignettes/DEVCLOCK.Rmd)
-* **Comprehensive User Guide (Markdown):** [`docs/DEVCLOCK_User_Guide.md`](docs/DEVCLOCK_User_Guide.md)
-* **Interactive Jupyter Notebook:** [`notebooks/DEVCLOCK_Workflow_Tutorial.ipynb`](notebooks/DEVCLOCK_Workflow_Tutorial.ipynb)
+* **R Markdown Guide:** [`vignettes/DEVCLOCK.Rmd`](vignettes/DEVCLOCK.Rmd)
+* **User Guide:** [`docs/DEVCLOCK_User_Guide.md`](docs/DEVCLOCK_User_Guide.md)
+* **Jupyter Tutorial:** [`notebooks/DEVCLOCK_Workflow_Tutorial.ipynb`](notebooks/DEVCLOCK_Workflow_Tutorial.ipynb)
 
 ---
 
@@ -129,4 +131,34 @@ python -m unittest discover -s tests -v
 
 If you use `DEVCLOCK` in your research, please cite:
 
-> Yu, H. (2026). *DEVCLOCK: Developmental and Cross-Platform Epigenetic Clock Calibration Framework* (Version 2.0.1). GitHub: https://github.com/hyu020/DEVCLOCK.
+> Yu, H. (2026). *DEVCLOCK: Developmental and Cross-Platform Epigenetic Clock Calibration Framework* (Version 2.0.2). GitHub: https://github.com/hyu020/DEVCLOCK.
+
+## Prediction interval interpretation
+
+Without calibration scores, intervals use the stated parametric scale adjustment
+and t critical value; they are not split-conformal intervals. For split conformal
+calibration, supply held-out nonconformity scores
+`abs(full_score - reconstructed_score) / scaled_sd`, computed with the same
+fixed reference and scaling rule as the target. Calibration and target samples
+must be exchangeable. The quantile is the order statistic at
+`ceil((n_cal + 1) * (1 - alpha))`, without interpolation. If its rank exceeds
+the calibration sample size, the interval is unbounded wherever conditional
+variance is positive. Zero conditional variance gives zero width in the fixed
+reference model; this does not account for reference estimation or domain shift.
+R and Python use the same rule in version 2.0.2. A single simulation's observed
+coverage is illustrative, not proof of coverage in a new cohort.
+
+## Prediction interval interpretation
+
+Without calibration scores, intervals use the stated parametric scale adjustment
+and t critical value; they are not split-conformal intervals. For split conformal
+calibration, supply held-out nonconformity scores
+`abs(full_score - reconstructed_score) / scaled_sd`, computed with the same
+fixed reference and scaling rule as the target. Calibration and target samples
+must be exchangeable. The quantile is the order statistic at
+`ceil((n_cal + 1) * (1 - alpha))`, without interpolation. If its rank exceeds
+the calibration sample size, the interval is unbounded wherever conditional
+variance is positive. Zero conditional variance gives zero width in the fixed
+reference model; this does not account for reference estimation or domain shift.
+R and Python use the same rule in version 2.0.2. A single simulation's observed
+coverage is illustrative, not proof of coverage in a new cohort.

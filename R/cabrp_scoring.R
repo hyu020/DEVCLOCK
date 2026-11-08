@@ -1,5 +1,5 @@
 # ==============================================================================
-# DEVCLOCK v2.0.1 — Covariance-Anchored Bayesian Ridge Projection (CABRP),
+# DEVCLOCK v2.0.2 — Covariance-Anchored Bayesian Ridge Projection (CABRP),
 # Conformal Interval Calibration, and Exposure-Slope Identifiability (R Module)
 # ==============================================================================
 
@@ -231,6 +231,15 @@ decompose_probe_loss_slope <- function(full_scores,
 #' @param alpha Numeric significance level (default 0.05).
 #' @return Data.frame with uncalibrated vs calibrated SEs and 95% interval bounds.
 #' @export
+conformal_order_statistic <- function(scores, alpha = 0.05) {
+  if (!is.numeric(scores) || anyNA(scores) || any(scores < 0) || length(alpha) != 1L ||
+      !is.finite(alpha) || alpha <= 0 || alpha >= 1) {
+    stop("Nonnegative, non-missing calibration scores and 0 < alpha < 1 are required.")
+  }
+  k <- ceiling((length(scores) + 1) * (1 - alpha))
+  if (k > length(scores)) Inf else sort(scores, partial = k)[k]
+}
+
 calibrate_cabrp_prediction_intervals <- function(cabrp_pred,
                                                  naive_cond_var,
                                                  mahalanobis_obs_ratio = NULL,
@@ -246,12 +255,18 @@ calibrate_cabrp_prediction_intervals <- function(cabrp_pred,
     n_obs_probes <- rep(n_obs_probes, N)
   }
 
+  inputs <- list(cabrp_pred, naive_cond_var, mahalanobis_obs_ratio, n_ref, n_obs_probes)
+  if (any(!vapply(inputs, function(z) is.numeric(z) && all(is.finite(z)) &&
+                  length(z) %in% c(1L, N), logical(1))) ||
+      any(naive_cond_var < 0) || any(mahalanobis_obs_ratio < 0) ||
+      any(n_ref <= 1) || any(n_obs_probes < 0) || !is.finite(alpha) || alpha <= 0 || alpha >= 1)
+    stop("Invalid calibration inputs.")
   prior_df <- 20.0
   kappa_i <- (prior_df * 1.0 + n_obs_probes * pmax(mahalanobis_obs_ratio, 0.2)) /
              (prior_df + n_obs_probes)
   kappa_i <- pmax(1.0, kappa_i)
 
-  ref_factor <- 1.0 + (1.0 / max(n_ref, 10L))
+  ref_factor <- 1.0 + (1.0 / n_ref)
   var_mahal <- naive_cond_var * kappa_i * ref_factor
   se_uncalibrated <- sqrt(pmax(naive_cond_var, 0.0))
   se_mahal <- sqrt(pmax(var_mahal, 0.0))
@@ -259,16 +274,12 @@ calibrate_cabrp_prediction_intervals <- function(cabrp_pred,
   df_eff <- pmax(pmin(n_ref - 1.0, n_obs_probes), 5.0)
   q_parametric <- stats::qt(1.0 - alpha / 2.0, df = df_eff)
 
-  if (!is.null(calib_scores) && length(calib_scores) >= 20L) {
-    n_cal <- length(calib_scores)
-    p_conf <- min(1.0, ceiling((n_cal + 1.0) * (1.0 - alpha)) / n_cal)
-    q_conformal <- as.numeric(stats::quantile(calib_scores, probs = p_conf, na.rm = TRUE))
-    crit_mult <- max(q_parametric, q_conformal)
-  } else {
-    crit_mult <- q_parametric * 1.18
-  }
+  crit_mult <- if (is.null(calib_scores)) q_parametric else conformal_order_statistic(calib_scores, alpha)
+  half_width <- rep(0, N)
+  ii <- se_mahal > 0
+  half_width[ii] <- (se_mahal * rep(crit_mult, length.out = N))[ii]
 
-  se_calibrated <- se_mahal * (crit_mult / stats::qnorm(1.0 - alpha / 2.0))
+  se_calibrated <- half_width / stats::qnorm(1.0 - alpha / 2.0)
 
   data.frame(
     cabrp_pred = cabrp_pred,
@@ -276,8 +287,12 @@ calibrate_cabrp_prediction_intervals <- function(cabrp_pred,
     se_calibrated = se_calibrated,
     ci95_uncal_low = cabrp_pred - 1.96 * se_uncalibrated,
     ci95_uncal_high = cabrp_pred + 1.96 * se_uncalibrated,
-    ci95_cal_low = cabrp_pred - crit_mult * se_mahal,
-    ci95_cal_high = cabrp_pred + crit_mult * se_mahal,
+    ci95_cal_low = cabrp_pred - half_width,
+    ci95_cal_high = cabrp_pred + half_width,
+    scaled_sd = se_mahal,
+    q = crit_mult,
+    half_width = half_width,
+    interval_method = if (is.null(calib_scores)) "parametric" else "split_conformal",
     scale_inflation_factor = ifelse(se_uncalibrated > 1e-12, se_calibrated / se_uncalibrated, 1.0)
   )
 }

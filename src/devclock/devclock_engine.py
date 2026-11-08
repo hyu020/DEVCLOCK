@@ -1,4 +1,4 @@
-"""Unified flat namespace re-exporting all DEVCLOCK v2.0.1 estimators."""
+"""Unified flat namespace re-exporting all DEVCLOCK v2.0.2 estimators."""
 from __future__ import annotations
 
 from .scoring import (
@@ -41,7 +41,7 @@ from .kinetics import (
     sufficient,
 )
 
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 
 __all__ = [
     "VERSION",

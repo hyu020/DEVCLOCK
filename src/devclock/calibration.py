@@ -150,7 +150,8 @@ def calibrate_cabrp_prediction_intervals(
         *map(lambda v: np.asarray(v, float), (pred, var, mahal_ratio, n_ref, n_obs))
     )
     if (
-        not all(np.isfinite(x).all() for x in [pred, var, ratio, nr, no])
+        not 0 < alpha < 1
+        or not all(np.isfinite(x).all() for x in [pred, var, ratio, nr, no])
         or (var < 0).any()
         or (ratio < 0).any()
         or (nr <= 1).any()

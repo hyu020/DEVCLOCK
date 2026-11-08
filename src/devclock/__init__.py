@@ -57,7 +57,7 @@ from .kinetics import (
     compute_marginal_maternal_effect_curve,
 )
 
-__version__ = "2.0.1"
+__version__ = "2.0.2"
 
 __all__ = [
     "CABRPResult",

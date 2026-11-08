@@ -1,3 +1,10 @@
+## 2.0.2 — 2026-11-08
+
+- Align R and Python split-conformal intervals using the finite-sample order statistic, including small and empty calibration sets.
+- Separate parametric uncertainty adjustment from conformal calibration and validate alpha and variance inputs.
+- Include tutorial plotting code and an independent calibration sample in the notebook.
+- Quote Docker package constraints and test R/Python parity and notebook execution in continuous integration.
+
 # Changelog
 
 ## v2.0.1 (2026-11-08)
@@ -6,7 +13,7 @@
 * Added exact Frisch–Waugh–Lovell exposure-slope identifiability verification (`exposure_slope_identity`, `simulate_slope_identifiability_theorem`).
 * Added low-rank Woodbury factor-plus-diagonal CABRP reference and scoring (`low_rank_reference`, `score_lowrank`) for large probe sets.
 * Added concentrated Gaussian family random-intercept mixed-effects solver (`sufficient`, `fit_ri`) and direct exponential decay profile likelihood (`profile_exponential`, `pooled_longitudinal_kinetics`).
-* Added Bioconductor-style user guide and vignette (`vignettes/DEVCLOCK.Rmd`, `docs/DEVCLOCK_User_Guide.md`), reproducible Jupyter Notebook (`notebooks/DEVCLOCK_Workflow_Tutorial.ipynb`), Conda environment (`environment.yml`), and Docker container (`Dockerfile`).
+* Added user guide and vignette (`vignettes/DEVCLOCK.Rmd`, `docs/DEVCLOCK_User_Guide.md`), reproducible Jupyter Notebook (`notebooks/DEVCLOCK_Workflow_Tutorial.ipynb`), Conda environment (`environment.yml`), and Docker container (`Dockerfile`).
 
 ## v2.0.0
 

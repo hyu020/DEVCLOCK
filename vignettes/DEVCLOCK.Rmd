@@ -7,7 +7,7 @@ author:
 package: DEVCLOCK
 date: "`r Sys.Date()`"
 output:
-  BiocStyle::html_document:
+  rmarkdown::html_document:
     toc: true
     toc_float: true
     number_sections: true
@@ -30,7 +30,7 @@ knitr::opts_chunk$set(
 
 # Introduction
 
-`DEVCLOCK` (version 2.0.1) provides a rigorous statistical framework for evaluating DNA methylation clocks across array platforms and developmental stages. It is designed to work seamlessly alongside the `MethylOmni` R package (`https://github.com/hyu020/MethylOmni`) and the `EVG` (`https://github.com/hyu020/EVG`) exposure-visibility geometry package.
+`DEVCLOCK` (version 2.0.2) provides statistical methods for evaluating DNA methylation clocks across array platforms and developmental stages. It can be used alongside the `MethylOmni` R package (`https://github.com/hyu020/MethylOmni`) and the `EVG` (`https://github.com/hyu020/EVG`) exposure-visibility geometry package.
 
 In multi-cohort and cross-platform epigenetic studies, three methodological challenges routinely arise:
 
@@ -171,12 +171,26 @@ str(decomp)
 ## Step 2: Calibrating Single-Sample Prediction Intervals
 
 ```{r step2-conformal}
+# Independent, exchangeable calibration sample under the same fixed reference.
+N_cal <- 200
+exposure_cal <- rnorm(N_cal)
+F_cal <- matrix(rnorm(3 * N_cal), 3) +
+  matrix(.15 * exposure_cal, 3, N_cal, byrow = TRUE)
+X_cal <- mu_true + Load %*% F_cal + matrix(rnorm(P * N_cal, sd=.02), P)
+rownames(X_cal) <- probe_ids
+colnames(X_cal) <- paste0("CAL_", seq_len(N_cal))
+full_cal <- as.numeric(intercept + crossprod(weights, X_cal))
+X_cal[matrix(runif(P * N_cal) < .15, P)] <- NA_real_
+cal_fit <- cabrp_clock_score(X_cal, weights, intercept, ref_mean, ref_cov)
+cal_base <- calibrate_cabrp_prediction_intervals(cal_fit$scores$cabrp_score,
+  cal_fit$scores$cabrp_var, n_ref=N_ref, n_obs_probes=colSums(!is.na(X_cal)))
+cal_scores <- ifelse(cal_base$scaled_sd > 0,
+  abs(full_cal - cal_fit$scores$cabrp_score) / cal_base$scaled_sd, 0)
 n_obs_vec <- colSums(!is.na(X_masked))
 pi_df <- calibrate_cabrp_prediction_intervals(
   cabrp_pred = cabrp_out$scores$cabrp_score,
   naive_cond_var = cabrp_out$scores$cabrp_var,
-  n_ref = N_ref,
-  n_obs_probes = n_obs_vec
+  n_ref = N_ref, n_obs_probes = n_obs_vec, calib_scores = cal_scores
 )
 
 empirical_coverage <- mean(
@@ -246,3 +260,18 @@ str(kin_summary)
 ```{r session-info}
 sessionInfo()
 ```
+
+## Prediction interval interpretation
+
+Without calibration scores, intervals use the stated parametric scale adjustment
+and t critical value; they are not split-conformal intervals. For split conformal
+calibration, supply held-out nonconformity scores
+`abs(full_score - reconstructed_score) / scaled_sd`, computed with the same
+fixed reference and scaling rule as the target. Calibration and target samples
+must be exchangeable. The quantile is the order statistic at
+`ceil((n_cal + 1) * (1 - alpha))`, without interpolation. If its rank exceeds
+the calibration sample size, the interval is unbounded wherever conditional
+variance is positive. Zero conditional variance gives zero width in the fixed
+reference model; this does not account for reference estimation or domain shift.
+R and Python use the same rule in version 2.0.2. A single simulation's observed
+coverage is illustrative, not proof of coverage in a new cohort.

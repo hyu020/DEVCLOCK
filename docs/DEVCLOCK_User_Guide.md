@@ -1,7 +1,8 @@
 # DEVCLOCK User Guide and Methodological Reference
 
 **Package:** `devclock` (Python & R)  
-**Version:** 2.0.1  
+**Version:** 2.0.2
+
 **Author:** Huichuan Yu (`yuhch5@mail.sysu.edu.cn`), The Sixth Affiliated Hospital, Sun Yat-sen University
 
 ---
@@ -34,7 +35,7 @@ Because $\beta_{ij}$ has non-zero reference expectation $\mu_j \in (0, 1)$, drop
 $$
 \delta_i^{\text{DWR}} \approx -w_k \mu_k + \frac{|w_k|}{\sum_{j \in O_i}|w_j|} \sum_{j \in O_i} w_j \mu_j,
 $$
-whose variance scales with the uncentered mean-shift energy $\sum_j w_j^2 \mu_j^2$ rather than the biological variance energy $\sum_j w_j^2 \sigma_j^2$. Because $\mu_j^2 / \sigma_j^2$ typically exceeds $20\times$–$100\times$ on DNA methylation arrays, uncentered DWR amplifies score noise and distorts regression slopes whenever probe missingness varies across individuals or batches.
+whose variance scales with the uncentered mean-shift energy $\sum_j w_j^2 \mu_j^2$ rather than the biological variance energy $\sum_j w_j^2 \sigma_j^2$. The magnitude depends on probe means, variances and the missingness mechanism; the synthetic benchmark illustrates one such regime.
 
 ### 2.2 Covariance-Anchored Bayesian Ridge Projection (CABRP)
 
@@ -105,3 +106,18 @@ $$
 
 1. **Clock scoring with missing-probe recovery (`MethylOmni` + `DEVCLOCK`):** Compute 70+ epigenetic clock scores and sample-specific CABRP conditional variances via `MethylOmni::compute_clocks_v2()`.
 2. **Cross-fitted subspace visibility (`EVG`):** Export probe-level methylation matrices, clock weight matrices, and score matrices via `MethylOmni::export_evg_inputs()` into `evg` to quantify cross-fitted total quadratic information $V_{\text{total}}$, clock subspace visibility $V_S$, and Schur conditional missing-probe coherence bounds.
+
+## Prediction interval interpretation
+
+Without calibration scores, intervals use the stated parametric scale adjustment
+and t critical value; they are not split-conformal intervals. For split conformal
+calibration, supply held-out nonconformity scores
+`abs(full_score - reconstructed_score) / scaled_sd`, computed with the same
+fixed reference and scaling rule as the target. Calibration and target samples
+must be exchangeable. The quantile is the order statistic at
+`ceil((n_cal + 1) * (1 - alpha))`, without interpolation. If its rank exceeds
+the calibration sample size, the interval is unbounded wherever conditional
+variance is positive. Zero conditional variance gives zero width in the fixed
+reference model; this does not account for reference estimation or domain shift.
+R and Python use the same rule in version 2.0.2. A single simulation's observed
+coverage is illustrative, not proof of coverage in a new cohort.

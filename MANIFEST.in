@@ -1,0 +1,8 @@
+include README.md LICENSE CITATION.cff CHANGELOG.md Dockerfile environment.yml .dockerignore
+recursive-include docs *.md
+recursive-include examples *.py
+recursive-include notebooks *.ipynb
+recursive-include vignettes *.Rmd
+recursive-include tests *.py
+recursive-include R *.R
+global-exclude *.pyc

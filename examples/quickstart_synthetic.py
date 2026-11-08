@@ -1,4 +1,4 @@
-"""Quickstart demonstration of DEVCLOCK v2.0.1 on synthetic methylation data."""
+"""Quickstart demonstration of DEVCLOCK v2.0.2 on synthetic methylation data."""
 
 from __future__ import annotations
 import numpy as np
@@ -21,7 +21,7 @@ from devclock.scoring import fit_reference
 
 
 def main() -> None:
-    print("DEVCLOCK 2.0.1 -- Quickstart Synthetic Benchmark")
+    print("DEVCLOCK 2.0.2 -- Quickstart Synthetic Benchmark")
     print("-" * 64)
 
     rng = np.random.default_rng(2026)
@@ -65,7 +65,7 @@ def main() -> None:
     print(f"   DWR total slope shift (SE units)     : {dec['delta_total_dwr_se']:+.3f} SE")
     print(f"   CABRP total slope shift (SE units)   : {dec['delta_cabrp_total_se']:+.3f} SE")
 
-    # 3. Calibrated single-sample prediction intervals
+    # 3. Parametric single-sample prediction intervals (no calibration scores)
     pi = calibrate_cabrp_prediction_intervals(
         pred=res.cabrp_score,
         var=res.cabrp_var,
@@ -74,7 +74,7 @@ def main() -> None:
         n_obs=(~missing_mask).sum(axis=0),
     )
     emp_cov = float(np.mean((score_full >= pi["low"]) & (score_full <= pi["high"])))
-    print("\n3. Calibrated single-sample 95% prediction intervals:")
+    print("\n3. Parametric scale-adjusted 95% prediction intervals:")
     print(f"   Empirical coverage on masked truth   : {100.0 * emp_cov:.1f}%")
 
     # 4. Domain-shift calibration & precision-weighted wild cluster bootstrap-t

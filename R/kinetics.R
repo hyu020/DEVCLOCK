@@ -1,5 +1,5 @@
 # ==============================================================================
-# DEVCLOCK v2.0.1 — Longitudinal Relaxation Kinetics, Profile Likelihood,
+# DEVCLOCK v2.0.2 — Longitudinal Relaxation Kinetics, Profile Likelihood,
 # Spatial Focal-Peak Kernel Analysis, and mQTL Confounding Bounds (R Module)
 # ==============================================================================
 

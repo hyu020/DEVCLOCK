@@ -1,4 +1,4 @@
-"""Unit test suite for the DEVCLOCK v2.0.1 package."""
+"""Unit test suite for the DEVCLOCK v2.0.2 package."""
 
 from __future__ import annotations
 import unittest
