@@ -54,6 +54,8 @@ s_{i,\text{scaled}} = s_{i,\text{cond}} \sqrt{\kappa_i \left(1 + \frac{1}{N_{\te
 $$
 where $r_{i,\text{Mahal}}$ is the normalized observed-probe Mahalanobis energy, combined with Student-$t$ or split-conformal order statistics (`conformal_order_statistic()`).
 
+When `calib_scores` is omitted, `calibrate_cabrp_prediction_intervals()` uses the parametric Student-$t$ critical value with Mahalanobis and finite-reference variance scaling ($\sqrt{1 + 1/N_{\text{ref}}}$). When held-out exchangeable nonconformity scores $|C_{\text{full}} - \hat{C}_{\text{CABRP}}| / s_{\text{scaled}}$ are supplied via `calib_scores`, both R and Python evaluate the exact finite-sample split-conformal order statistic at rank $k = \lceil(n_{\text{cal}} + 1)(1 - \alpha)\rceil$ without interpolation.
+
 ### 2.4 Domain-Shift Calibration and Omitted-Slope Identity
 
 If $\hat{C}_i = \alpha_0 + \alpha_1 G_i + \beta_{\text{cond}} A_i + \varepsilon_i$ and gestational/chronological age satisfies $G_i = \gamma_0 + \gamma A_i + u_i$, then regressing the naive difference score $\hat{C}_i - G_i$ on exposure $A_i$ yields:
@@ -106,18 +108,3 @@ $$
 
 1. **Clock scoring with missing-probe recovery (`MethylOmni` + `DEVCLOCK`):** Compute 70+ epigenetic clock scores and sample-specific CABRP conditional variances via `MethylOmni::compute_clocks_v2()`.
 2. **Cross-fitted subspace visibility (`EVG`):** Export probe-level methylation matrices, clock weight matrices, and score matrices via `MethylOmni::export_evg_inputs()` into `evg` to quantify cross-fitted total quadratic information $V_{\text{total}}$, clock subspace visibility $V_S$, and Schur conditional missing-probe coherence bounds.
-
-## Prediction interval interpretation
-
-Without calibration scores, intervals use the stated parametric scale adjustment
-and t critical value; they are not split-conformal intervals. For split conformal
-calibration, supply held-out nonconformity scores
-`abs(full_score - reconstructed_score) / scaled_sd`, computed with the same
-fixed reference and scaling rule as the target. Calibration and target samples
-must be exchangeable. The quantile is the order statistic at
-`ceil((n_cal + 1) * (1 - alpha))`, without interpolation. If its rank exceeds
-the calibration sample size, the interval is unbounded wherever conditional
-variance is positive. Zero conditional variance gives zero width in the fixed
-reference model; this does not account for reference estimation or domain shift.
-R and Python use the same rule in version 2.0.2. A single simulation's observed
-coverage is illustrative, not proof of coverage in a new cohort.

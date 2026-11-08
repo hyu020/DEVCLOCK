@@ -199,6 +199,8 @@ empirical_coverage <- mean(
 cat(sprintf("Empirical 95%% prediction interval coverage: %.1f%%\n", 100 * empirical_coverage))
 ```
 
+When `calib_scores` is omitted, `calibrate_cabrp_prediction_intervals()` uses the parametric Student-$t$ critical value with Mahalanobis and finite-reference variance scaling ($\sqrt{1 + 1/N_{\text{ref}}}$). When held-out exchangeable nonconformity scores $|C_{\text{full}} - \hat{C}_{\text{CABRP}}| / s_{\text{scaled}}$ are supplied via `calib_scores`, both R and Python evaluate the exact finite-sample split-conformal order statistic at rank $k = \lceil(n_{\text{cal}} + 1)(1 - \alpha)\rceil$ without interpolation.
+
 ## Step 3: Domain-Shift Calibration and Precision-Weighted Wild Bootstrap-t
 
 ```{r step3-calibration}
@@ -260,18 +262,3 @@ str(kin_summary)
 ```{r session-info}
 sessionInfo()
 ```
-
-## Prediction interval interpretation
-
-Without calibration scores, intervals use the stated parametric scale adjustment
-and t critical value; they are not split-conformal intervals. For split conformal
-calibration, supply held-out nonconformity scores
-`abs(full_score - reconstructed_score) / scaled_sd`, computed with the same
-fixed reference and scaling rule as the target. Calibration and target samples
-must be exchangeable. The quantile is the order statistic at
-`ceil((n_cal + 1) * (1 - alpha))`, without interpolation. If its rank exceeds
-the calibration sample size, the interval is unbounded wherever conditional
-variance is positive. Zero conditional variance gives zero width in the fixed
-reference model; this does not account for reference estimation or domain shift.
-R and Python use the same rule in version 2.0.2. A single simulation's observed
-coverage is illustrative, not proof of coverage in a new cohort.
