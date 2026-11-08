@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "devclock"
+version = "2.0.1"
+description = "Developmental & Cross-Platform Epigenetic Clock Calibration, CABRP Missing-Probe Projection, and Longitudinal Kinetics"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [
+  {name = "Huichuan Yu", email = "yuhch5@mail.sysu.edu.cn"}
+]
+keywords = [
+  "epigenetics",
+  "DNA-methylation",
+  "epigenetic-clocks",
+  "missing-probe-imputation",
+  "conformal-prediction",
+  "meta-analysis",
+  "mixed-effects"
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: R",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+  "Topic :: Scientific/Engineering :: Mathematics"
+]
+dependencies = [
+  "numpy>=1.23",
+  "scipy>=1.9"
+]
+
+[project.optional-dependencies]
+notebook = [
+  "matplotlib>=3.6",
+  "pandas>=1.5",
+  "jupyter>=1.0"
+]
+dev = [
+  "pytest>=7.0"
+]
+
+[project.urls]
+Homepage = "https://github.com/hyu020/DEVCLOCK"
+Repository = "https://github.com/hyu020/DEVCLOCK"
+Issues = "https://github.com/hyu020/DEVCLOCK/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,16 @@
+name: devclock-env
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy>=1.24
+  - scipy>=1.10
+  - pandas>=2.0
+  - matplotlib>=3.7
+  - jupyterlab>=4.0
+  - r-base>=4.3
+  - r-mass
+  - r-nlme
+  - pip
+  - pip:
+      - -e .

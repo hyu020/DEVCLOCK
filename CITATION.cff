@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use DEVCLOCK in your research, please cite this software package."
+title: "DEVCLOCK: Developmental and Cross-Platform Epigenetic Clock Calibration Framework"
+version: 2.0.1
+date-released: 2026-11-08
+url: "https://github.com/hyu020/DEVCLOCK"
+repository-code: "https://github.com/hyu020/DEVCLOCK"
+license: MIT
+authors:
+  - family-names: "Yu"
+    given-names: "Huichuan"
+    email: "yuhch5@mail.sysu.edu.cn"
+    affiliation: "The Sixth Affiliated Hospital, Sun Yat-sen University"

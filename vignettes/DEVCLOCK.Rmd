@@ -1,0 +1,248 @@
+---
+title: "DEVCLOCK: Developmental and Cross-Platform Epigenetic Clock Calibration, CABRP Projection, and Longitudinal Kinetics"
+author:
+  - name: "Huichuan Yu"
+    affiliation: "The Sixth Affiliated Hospital, Sun Yat-sen University, Guangzhou, China"
+    email: "yuhch5@mail.sysu.edu.cn"
+package: DEVCLOCK
+date: "`r Sys.Date()`"
+output:
+  BiocStyle::html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+vignette: >
+  %\VignetteIndexEntry{DEVCLOCK User Guide and Methodological Reference}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  warning = FALSE,
+  message = FALSE
+)
+```
+
+# Introduction
+
+`DEVCLOCK` (version 2.0.1) provides a rigorous statistical framework for evaluating DNA methylation clocks across array platforms and developmental stages. It is designed to work seamlessly alongside the `MethylOmni` R package (`https://github.com/hyu020/MethylOmni`) and the `EVG` (`https://github.com/hyu020/EVG`) exposure-visibility geometry package.
+
+In multi-cohort and cross-platform epigenetic studies, three methodological challenges routinely arise:
+
+1. **Probe dropout across array generations:** Legacy clocks trained on Illumina HM27 or HM450 arrays often lose 5%–30% of their constituent CpG probes on EPIC v1, EPIC v2, or MSA arrays, or due to sample-level bead detection filtering. Direct Weight Rescaling (DWR) rescales uncentered beta values (`sum(|w|) / sum_{O_i}(|w|) * sum_{O_i} w_j * beta_{ij}`), injecting zero-mean-violating offsets proportional to $\sum_{j \in M_i} w_j^2 \mu_j^2$ and discarding samples exceeding arbitrary missingness cutoffs.
+2. **Proportional domain-shift and non-linear link distortion:** When clocks exhibit calibration slopes $\alpha_1 \neq 1$ against chronological or gestational age $G_i$, naive difference scores ($\text{AA}_{\text{naive}} = \hat{C}_i - G_i$) inherit an omitted-slope bias $(\alpha_1 - 1)\gamma$ whenever the exposure correlates with $G_i$. Furthermore, piecewise logarithmic link functions (such as the Horvath 2013 transformation for age $< 20$ years) compress variance non-linearly in perinatal tissues.
+3. **Downstream heteroskedasticity and family clustering:** Sample-specific missing-probe patterns induce heterogeneous imputation variance $s_i^2$, while perinatal and pediatric cohorts frequently contain twin/sibling clusters or repeated longitudinal measurements.
+
+`DEVCLOCK` addresses each of these problems with closed-form estimators and finite-sample inference procedures available in both Python (`src/devclock/`) and R (`R/`).
+
+---
+
+# Installation
+
+## Python Package
+
+```{bash, eval=FALSE}
+git clone https://github.com/hyu020/DEVCLOCK.git
+cd DEVCLOCK
+pip install -e .
+```
+
+## R Modules and MethylOmni Integration
+
+To load the R functions directly from a local clone of `DEVCLOCK`:
+
+```{r load-r}
+source("../R/cabrp_scoring.R")
+source("../R/calibration_inference.R")
+source("../R/kinetics.R")
+```
+
+Within `MethylOmni` ($\ge 0.4.0$), the same CABRP engine is exposed directly through `compute_clock_v2()` and `compute_clocks_v2()`.
+
+---
+
+# Mathematical Formulation
+
+## Covariance-Anchored Bayesian Ridge Projection (CABRP)
+
+Let $w \in \mathbb{R}^P$ denote the clock weight vector, $w_0 \in \mathbb{R}$ the clock intercept, and $(\mu_{\text{ref}}, \Sigma_{\text{ref}})$ the reference probe mean vector and shrinkage-regularised covariance matrix estimated on an independent training panel:
+$$
+\Sigma_{\text{ref}} = (1 - \lambda_{\text{ridge}}) S_{\text{ref}} + \lambda_{\text{ridge}} \operatorname{diag}(S_{\text{ref}}).
+$$
+For sample $i$ with observed probe index set $O_i \subseteq \{1, \dots, P\}$ and missing probe set $M_i = O_i^c$, let $d_{i,O} = \beta_{i,O} - \mu_{\text{ref},O}$ denote the centered observed deviation vector. CABRP computes the conditional Gaussian expectation on the linear predictor scale:
+$$
+\hat{C}_i^{\text{CABRP}} = \underbrace{w_0 + w^\top \mu_{\text{ref}}}_{\text{Reference anchor}} + w_O^\top d_{i,O} + w_M^\top \Sigma_{MO} \Sigma_{OO}^{-1} d_{i,O},
+$$
+with conditional imputation variance:
+$$
+s_{i,\text{cond}}^2 = w_M^\top \left(\Sigma_{MM} - \Sigma_{MO} \Sigma_{OO}^{-1} \Sigma_{OM}\right) w_M.
+$$
+
+## Three-Way Decomposition of Probe-Loss Slope Shift
+
+Let $\hat{\beta}_{\text{full},A}$ denote the exposure slope on the full cohort $A$ with complete probes, and let $R \subseteq A$ denote the subset of samples retained by DWR. The standardized DWR slope shift decomposes additively into three exact terms:
+$$
+\frac{\hat{\beta}_{\text{DWR},R} - \hat{\beta}_{\text{full},A}}{\operatorname{SE}(\hat{\beta}_{\text{full},A})}
+= \underbrace{\frac{\hat{\beta}_{\text{DWR},R} - \hat{\beta}_{\text{cDWR},R}}{\operatorname{SE}}}_{\Delta_{\text{mean-shift}}}
++ \underbrace{\frac{\hat{\beta}_{\text{cDWR},R} - \hat{\beta}_{\text{full},R}}{\operatorname{SE}}}_{\Delta_{\text{projection}}}
++ \underbrace{\frac{\hat{\beta}_{\text{full},R} - \hat{\beta}_{\text{full},A}}{\operatorname{SE}}}_{\Delta_{\text{selection}}}.
+$$
+
+## Exposure-Slope Identifiability Identity
+
+By the Frisch–Waugh–Lovell theorem, for any residualised exposure $\tilde{x}$ after partialing out covariates $Z$, the difference between the reconstructed-score slope and the full-score slope satisfies the exact sample identity:
+$$
+\hat{\beta}(\hat{C}) - \hat{\beta}(C) = \frac{\operatorname{Cov}(\tilde{x}, \hat{C} - C)}{\operatorname{Var}(\tilde{x})} = -\frac{w_M^\top \operatorname{Cov}(\tilde{x}, e_{M|O})}{\operatorname{Var}(\tilde{x})},
+$$
+where $e_{M|O} = d_M - \Sigma_{MO}\Sigma_{OO}^{-1}d_O$ is the missing-probe innovation orthogonal to the observed probes under the reference metric.
+
+---
+
+# End-to-End R Workflow on Synthetic Data
+
+## Step 1: CABRP Scoring and Slope Decomposition Under Probe Dropout
+
+```{r step1-cabrp}
+set.seed(2026)
+P <- 50
+N_ref <- 200
+N_target <- 160
+
+probe_ids <- sprintf("cg%08d", seq_len(P))
+sample_ids <- sprintf("SMP_%03d", seq_len(N_target))
+
+# Simulate reference panel with latent co-methylation structure
+F_ref <- matrix(rnorm(3 * N_ref), nrow = 3, ncol = N_ref)
+Load <- matrix(rnorm(P * 3, mean = 0.0, sd = 0.07), nrow = P, ncol = 3)
+mu_true <- runif(P, min = 0.20, max = 0.80)
+names(mu_true) <- probe_ids
+
+X_ref <- mu_true + Load %*% F_ref + matrix(rnorm(P * N_ref, sd = 0.02), nrow = P, ncol = N_ref)
+rownames(X_ref) <- probe_ids
+ref_mean <- rowMeans(X_ref)
+S_emp <- cov(t(X_ref))
+ref_cov <- 0.85 * S_emp + 0.15 * diag(diag(S_emp))
+
+# Simulate target cohort with 15% probe dropout
+exposure <- rnorm(N_target)
+F_target <- matrix(rnorm(3 * N_target), nrow = 3, ncol = N_target) +
+  matrix(0.15 * exposure, nrow = 3, ncol = N_target, byrow = TRUE)
+X_full <- mu_true + Load %*% F_target + matrix(rnorm(P * N_target, sd = 0.02), nrow = P, ncol = N_target)
+rownames(X_full) <- probe_ids
+colnames(X_full) <- sample_ids
+
+weights <- rnorm(P, mean = 0.0, sd = 0.4)
+names(weights) <- probe_ids
+intercept <- 8.0
+full_scores <- as.numeric(intercept + crossprod(weights, X_full))
+
+X_masked <- X_full
+X_masked[matrix(runif(P * N_target) < 0.15, nrow = P, ncol = N_target)] <- NA_real_
+
+cabrp_out <- cabrp_clock_score(
+  beta_mat = X_masked,
+  weights = weights,
+  intercept = intercept,
+  ref_mean = ref_mean,
+  ref_cov = ref_cov
+)
+
+head(cabrp_out$scores[, c("sample_id", "dwr_score", "cabrp_score", "cabrp_se", "dwr_retained")])
+```
+
+We now decompose the exposure-slope perturbation across DWR and CABRP:
+
+```{r step1-decomp}
+decomp <- decompose_probe_loss_slope(
+  full_scores = full_scores,
+  dwr_scores = cabrp_out$scores$dwr_score,
+  dwr_centered_scores = cabrp_out$scores$dwr_centered_score,
+  cabrp_scores = cabrp_out$scores$cabrp_score,
+  exposure = exposure
+)
+str(decomp)
+```
+
+## Step 2: Calibrating Single-Sample Prediction Intervals
+
+```{r step2-conformal}
+n_obs_vec <- colSums(!is.na(X_masked))
+pi_df <- calibrate_cabrp_prediction_intervals(
+  cabrp_pred = cabrp_out$scores$cabrp_score,
+  naive_cond_var = cabrp_out$scores$cabrp_var,
+  n_ref = N_ref,
+  n_obs_probes = n_obs_vec
+)
+
+empirical_coverage <- mean(
+  full_scores >= pi_df$ci95_cal_low & full_scores <= pi_df$ci95_cal_high
+)
+cat(sprintf("Empirical 95%% prediction interval coverage: %.1f%%\n", 100 * empirical_coverage))
+```
+
+## Step 3: Domain-Shift Calibration and Precision-Weighted Wild Bootstrap-t
+
+```{r step3-calibration}
+gest_age <- rnorm(N_target, mean = 39.2, sd = 1.1) - 0.20 * exposure
+cal_res <- domain_shift_calibration_analysis(
+  clock_pred = cabrp_out$scores$cabrp_score,
+  ref_age = gest_age,
+  exposure = exposure,
+  clock_type = "linear_ga"
+)
+cat(sprintf(
+  "Analytical vs Empirical naive AA bias: %.5f vs %.5f\n",
+  cal_res$analytical_naive_aa_bias,
+  cal_res$empirical_naive_aa_bias
+))
+
+cluster_ids <- rep(seq_len(N_target / 4), each = 4)
+wild_res <- precision_weighted_wild_t_boot(
+  y = cabrp_out$scores$cabrp_score,
+  exposure = exposure,
+  covariates = data.frame(gest_age = gest_age),
+  sample_imputation_var = cabrp_out$scores$cabrp_var,
+  cluster_id = cluster_ids,
+  B = 399L
+)
+str(wild_res)
+```
+
+## Step 4: Cross-Stage Resetting Quotient (CSRQ) and Longitudinal Kinetics
+
+```{r step4-csrq-kinetics}
+stage_df <- data.frame(
+  stage = c("Stage0_Maternal", "Stage0_Maternal", "Stage2_Neonatal", "Stage2_Neonatal", "Stage2_Neonatal"),
+  cohort = c("Cohort_M1", "Cohort_M2", "Cohort_N1", "Cohort_N2", "Cohort_N3"),
+  beta = c(0.43, 0.40, 0.011, -0.007, 0.005),
+  se = c(0.05, 0.05, 0.026, 0.024, 0.028),
+  n = c(190, 210, 340, 420, 310),
+  stringsAsFactors = FALSE
+)
+
+csrq_table <- cross_stage_resetting_quotient(stage_df, rope_margin = 0.15)
+print(csrq_table)
+
+kin_summary <- mtnr1b_kinetics_and_genetic_bound(
+  beta_birth = 0.042,
+  se_birth = 0.008,
+  beta_interaction = -0.015,
+  se_interaction = 0.004,
+  mqtl_r2 = 0.05,
+  afb_snp_r2 = 0.002
+)
+str(kin_summary)
+```
+
+---
+
+# Session Information
+
+```{r session-info}
+sessionInfo()
+```
